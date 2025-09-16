@@ -1,6 +1,6 @@
 # Brunch Build Environment (Docker)
 
-This repository provides a reproducible **Docker-based environment** for building the **brunch framework**.
+This repository provides a reproducible **Docker-based environment** for building the [**brunch framework**](https://github.com/sebanc/brunch).
 It ships a minimal Ubuntu 24.04 image with the toolchain and kernel build dependencies preinstalled, plus a helper
 script to start an interactive shell that works directly on the project sources in `./source`.
 
@@ -41,7 +41,7 @@ script to start an interactive shell that works directly on the project sources 
 ### 1) Clone this repo (or copy these files into your project)
 
 ```bash
-git clone <this-repo> brunch-build-env
+git clone https://github.com/nanaHa1003/brunch-build-env.git
 cd brunch-build-env
 ```
 
@@ -60,8 +60,8 @@ You have two options:
 * **Clone upstream into `source/`:**
 
   ```bash
-  # from repo root
-  git clone <upstream-brunch-repo-url> ./source
+  # Clone the source from the brunch official repo with a specific release tag
+  git clone --depth 1 --branch r138-stable-20250816 https://github.com/sebanc/brunch.git ./source/r138
   ```
 
 * **Or copy your existing brunch tree:**
@@ -107,7 +107,20 @@ git --version
 
 ## Building Brunch Framework
 
+Move into the brunch source path inside the container (for example `/workspace/r138`).
 
+```bash
+# First, download the source code of brunch kernels and patch them.
+./prepare_kernels.sh
+
+# Second, build all kernels; it may take some time
+./build_kernels.sh
+
+# Last, build the brunch framework, the output will be available in the `out` directory.
+./build_brunch.sh
+```
+
+More details can be found in [brunch's official building guide](https://github.com/sebanc/brunch/blob/main/Readme/Building.md).
 
 ## Clean up
 
@@ -128,24 +141,14 @@ docker rmi brunch-build:latest
 ## Troubleshooting & notes
 
 * **File ownership on the host**
-  The launcher runs the container as `-u 1000:1000` so files created in `/workspace` map cleanly to your host user.
-  If you need root inside the container (e.g., to `apt install`), you have a few options:
-
-  * Temporarily run as root:
-
-    ```bash
-    docker run -it --rm --privileged -v "$PWD/source:/workspace" -w /workspace brunch-build:latest /bin/bash
-    ```
-  * Or add a proper user/group in the Dockerfile and grant sudo there (advanced).
-
-* **“sudo: permission denied / not in sudoers” inside container**
-  That can happen when running as UID 1000 (not root). Either start the shell without `-u 1000:1000` (see above) or bake a user with sudo into the image.
+  The launcher runs the container as `-u 1000:1000` which is the default non-root user in the ubuntu:24.04 Docker image.
+  If you need root inside the container (e.g., to `apt install`), you can use `sudo` without a password.
 
 * **Package name issues during build**
   If `apt` complains about a specific package from the Dockerfile (mirror hiccups or naming differences), update the package name accordingly and rebuild the image.
 
 * **Why `--privileged`?**
-  Some brunch build steps require kernel features (loop devices, kmods, etc.). `--privileged` avoids a long tail of Docker capability tweaks. If your workflow does not need it, you can try dropping `--privileged`.
+  Some brunch build steps require kernel features (mount, kmods, etc.). `--privileged` avoids a long tail of Docker capability tweaks. If your workflow does not need it, you can try dropping `--privileged`.
 
 ---
 
